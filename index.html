@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bilan 1 to 1</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f0f4f8;
+      color: #2d3748;
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .page-header {
+      background: #1a365d;
+      color: white;
+      text-align: center;
+      padding: 20px 32px;
+      border-radius: 12px 12px 0 0;
+      letter-spacing: 3px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    /* Collaborateur info */
+    .collab-info {
+      background: white;
+      padding: 20px 24px;
+      border-bottom: 2px solid #e2e8f0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .collab-info label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #718096;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+
+    .collab-info input {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      transition: border-color 0.2s;
+    }
+
+    .collab-info input:focus {
+      outline: none;
+      border-color: #4299e1;
+    }
+
+    /* Table header */
+    .table-head {
+      background: #2b6cb0;
+      color: white;
+      display: grid;
+      grid-template-columns: 160px 80px 1fr 1fr;
+      gap: 1px;
+    }
+
+    .table-head > div {
+      padding: 12px 14px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* Sections */
+    .section {
+      border-left: 1px solid #e2e8f0;
+      border-right: 1px solid #e2e8f0;
+    }
+
+    .section-group {
+      display: grid;
+      grid-template-columns: 160px 1fr;
+    }
+
+    .section-label {
+      background: #ebf4ff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #2b6cb0;
+      text-align: center;
+      border-right: 2px solid #bee3f8;
+      border-bottom: 1px solid #e2e8f0;
+      writing-mode: horizontal-tb;
+    }
+
+    .section-rows {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 80px 1fr 1fr;
+      border-bottom: 1px solid #e2e8f0;
+      background: white;
+      transition: background 0.15s;
+    }
+
+    .row:hover {
+      background: #f7fafc;
+    }
+
+    .row-label-wrap {
+      display: grid;
+      grid-template-columns: 160px 80px 1fr 1fr;
+      border-bottom: 1px solid #e2e8f0;
+      background: white;
+      transition: background 0.15s;
+    }
+
+    /* Full width row layout when section label is inside */
+    .full-row {
+      display: grid;
+      grid-template-columns: 160px 80px 1fr 1fr;
+      border-bottom: 1px solid #e2e8f0;
+      background: white;
+      transition: background 0.15s;
+    }
+
+    .full-row:hover {
+      background: #f7fafc;
+    }
+
+    .cell {
+      padding: 10px 14px;
+      border-right: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+    }
+
+    .cell:last-child {
+      border-right: none;
+    }
+
+    .cell-label {
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: #4a5568;
+      line-height: 1.4;
+    }
+
+    .cell-section {
+      background: #ebf4ff;
+      justify-content: center;
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #2b6cb0;
+      border-right: 2px solid #bee3f8;
+    }
+
+    /* Perception dots */
+    .perception-cell {
+      justify-content: center;
+    }
+
+    .dot-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .dot-option {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      cursor: pointer;
+    }
+
+    .dot-option input[type="radio"] {
+      display: none;
+    }
+
+    .dot-circle {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 3px solid transparent;
+      transition: all 0.2s;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .dot-circle::after {
+      content: '';
+      position: absolute;
+      inset: 3px;
+      border-radius: 50%;
+      opacity: 0.3;
+    }
+
+    .dot-option input[type="radio"]:checked + .dot-circle {
+      border-color: rgba(0,0,0,0.3);
+      transform: scale(1.2);
+      box-shadow: 0 0 0 3px rgba(0,0,0,0.1);
+    }
+
+    .dot-option input[type="radio"]:checked + .dot-circle::after {
+      opacity: 0;
+    }
+
+    .dot-green .dot-circle { background: #48bb78; }
+    .dot-orange .dot-circle { background: #ed8936; }
+    .dot-red .dot-circle { background: #fc8181; }
+
+    /* Text inputs */
+    .comment-input {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-family: inherit;
+      resize: vertical;
+      min-height: 52px;
+      transition: border-color 0.2s;
+      color: #2d3748;
+    }
+
+    .comment-input:focus {
+      outline: none;
+      border-color: #4299e1;
+      background: #fff;
+    }
+
+    .date-input {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-family: inherit;
+      transition: border-color 0.2s;
+    }
+
+    .date-input:focus {
+      outline: none;
+      border-color: #4299e1;
+    }
+
+    /* Bottom comment boxes */
+    .bottom-section {
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-top: none;
+    }
+
+    .bottom-block {
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .bottom-block:last-child {
+      border-bottom: none;
+    }
+
+    .bottom-title {
+      background: #ebf4ff;
+      padding: 10px 16px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #2b6cb0;
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid #bee3f8;
+    }
+
+    .bottom-content {
+      padding: 12px 16px;
+    }
+
+    .bottom-content textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-family: inherit;
+      resize: vertical;
+      min-height: 70px;
+      transition: border-color 0.2s;
+    }
+
+    .bottom-content textarea:focus {
+      outline: none;
+      border-color: #4299e1;
+    }
+
+    /* Legend */
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 12px 16px;
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-top: none;
+      font-size: 0.78rem;
+      color: #718096;
+      flex-wrap: wrap;
+    }
+
+    .legend span { font-weight: 600; color: #4a5568; }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+    }
+
+    /* Actions */
+    .actions {
+      display: flex;
+      gap: 12px;
+      justify-content: flex-end;
+      margin-top: 24px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 11px 24px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-reset {
+      background: white;
+      color: #718096;
+      border: 1.5px solid #e2e8f0;
+    }
+
+    .btn-reset:hover {
+      background: #f7fafc;
+      border-color: #cbd5e0;
+    }
+
+    .btn-export {
+      background: #276749;
+      color: white;
+    }
+
+    .btn-export:hover {
+      background: #2f855a;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(39, 103, 73, 0.35);
+    }
+
+    .btn-export:active {
+      transform: translateY(0);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #276749;
+      color: white;
+      padding: 12px 20px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 100;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    /* Progress bar */
+    .progress-bar-wrap {
+      background: #e2e8f0;
+      border-radius: 4px;
+      height: 6px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #48bb78, #4299e1);
+      border-radius: 4px;
+      width: 0%;
+      transition: width 0.4s ease;
+    }
+
+    .progress-label {
+      font-size: 0.75rem;
+      color: #718096;
+      margin-top: 4px;
+      text-align: right;
+    }
+
+    @media (max-width: 640px) {
+      .full-row { grid-template-columns: 100px 60px 1fr; }
+      .full-row .cell:last-child { display: none; }
+      .table-head { grid-template-columns: 100px 60px 1fr; }
+      .table-head > div:last-child { display: none; }
+      .collab-info { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="page-header">BILAN 1 TO 1</div>
+
+  <!-- Collaborateur info -->
+  <div class="collab-info">
+    <div>
+      <label>Collaborateur</label>
+      <input type="text" id="collaborateur" placeholder="Nom du collaborateur" />
+    </div>
+    <div>
+      <label>Référent</label>
+      <input type="text" id="referent" placeholder="Nom du référent" />
+    </div>
+    <div>
+      <label>Date du bilan</label>
+      <input type="date" id="date_bilan" />
+    </div>
+    <div>
+      <label>Période concernée</label>
+      <input type="text" id="periode" placeholder="ex: T1 2026" />
+    </div>
+  </div>
+
+  <!-- Progress -->
+  <div style="background:white;padding:10px 16px;border:1px solid #e2e8f0;border-top:none;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-size:0.78rem;color:#718096;font-weight:600;">PROGRESSION DU FORMULAIRE</span>
+      <span class="progress-label" id="progress-text">0 / 11 perceptions renseignées</span>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="progress-bar"></div>
+    </div>
+  </div>
+
+  <!-- Column headers -->
+  <div class="table-head">
+    <div></div>
+    <div>Perception</div>
+    <div>Commentaires Collaborateur</div>
+    <div>Commentaires Référent</div>
+  </div>
+
+  <!-- Form -->
+  <form id="bilanForm">
+
+    <!-- MISSION -->
+    <div class="section">
+
+      <!-- Adéquation avec la mission -->
+      <div class="full-row">
+        <div class="cell cell-section" style="border-bottom:1px solid #bee3f8;" id="mission-label" rowspan="6">Mission</div>
+        <div class="cell cell-label">Adéquation avec la mission</div>
+        <div class="cell perception-cell">
+          <div class="dot-group">
+            <label class="dot-option dot-green" title="Satisfaisant">
+              <input type="radio" name="p_adequation" value="vert" />
+              <span class="dot-circle"></span>
+            </label>
+            <label class="dot-option dot-orange" title="À surveiller">
+              <input type="radio" name="p_adequation" value="orange" />
+              <span class="dot-circle"></span>
+            </label>
+            <label class="dot-option dot-red" title="Problématique">
+              <input type="radio" name="p_adequation" value="rouge" />
+              <span class="dot-circle"></span>
+            </label>
+          </div>
+        </div>
+        <div class="cell"><textarea class="comment-input" name="c_adequation" placeholder="Commentaire collaborateur…"></textarea></div>
+        <div class="cell"><textarea class="comment-input" name="r_adequation" placeholder="Commentaire référent…"></textarea></div>
+      </div>
+
+      <div class="full-row">
+        <div class="cell cell-section">Mission</div>
+        <div class="cell cell-label">Relation avec le client</div>
+        <div class="cell perception-cell">
+          <div class="dot-group">
+            <label class="dot-option dot-green"><input type="radio" name="p_client" value="vert" /><span class="dot-circle"></span></label>
+            <label class="dot-option dot-orange"><input type="radio" name="p_client" value="orange" /><span class="dot-circle"></span></label>
+            <label class="dot-option dot-red"><input type="radio" name="p_client" value="rouge" /><span class="dot-circle"></span></label>
+          </div>
+        </div>
+        <div class="cell"><textarea class="comment-input" name="c_client" placeholder="Commentaire collaborateur…"></textarea></div>
+        <div class="cell"><textarea class="comment-input" name="r_client" placeholder="Commentaire référent…"></textarea></div>
+      </div>
+
+      <div class="full-row">
+        <div class="cell cell-section">Mission</div>
+        <div class="cell cell-label">Difficultés techniques rencontrées</div>
+        <div class="cell perception-cell">
+          <div class="dot-group">
+            <label class="dot-option dot-green"><input type="radio" name="p_difficultes" value="vert" /><span class="dot-circle"></span></label>
+            <label class="dot-option dot-orange"><input type="radio" name="p_difficultes" value="orange" /><span class="dot-circle"></span></label>
+            <label class="dot-option dot-red"><input type="radio" name="p_difficultes" value="rouge" /><span class="dot-circle"></span></label>
+          </div>
+        </div>
+        <div class="cell"><textarea class="comment-input" name="c_difficultes" placeholder="Commentaire collaborateur…"></textarea></div>
+        <div class="cell"><textarea class="comment-input" name="r_difficultes" placeholder="Commentaire référent…"></textarea></div>
+      </div>
+
+      <div class="full-row">
+        <div class="cell cell-section">Mission</div>
+        <div class="cell cell-label">Montée en compétence</div>
+        <div class="cell perception-cell">
+          <div class="dot-group">
+            <label class="dot-option dot-green"><input type="radio" name="p_montee" value="vert" /><span class="dot-circle"></span></label>
+            <label class="dot-option dot-orange"><input type="radio" name="p_montee" value="orange" /><span class="dot-circle"></span></label>
+            <label class="dot-option dot-red"><input type="radio" name="p_montee" value="rouge" /><span class="dot-circle"></span></label>
+          </div>
+        </div>
+        <div class="cell"><textarea class="comment-input" name="c_montee" placeholder="Commentaire collaborateur…"></textarea></div>
+        <div class="cell"><textarea class="comment-input" name="r_montee" placeholder="Commentaire référent…"></textarea></div>
+      </div>
+
+      <div class="full-row">
+        <div class="cell cell-section">Mission</div>
+        <div class="cell cell-label">Innovation / Capitalisation</div>
+        <div class="cell perception-cell">
+          <div class="dot-group">
+            <label class="dot-option dot-green"><input type="radio" name="p_innovation" value="vert" /><span class="dot-circle"></span></label>
+            <label class="dot-option dot-orange"><input type="radio" name="p_innovation" value="orange" /><span class="dot-circle"></span></label>
+            <label class="dot-option dot-red"><input type="radio" name="p_innovation" value="rouge" /><span class="dot-circle"></span></label>
+          </div>
+        </div>
+        <div class="cell"><textarea class="comment-input" name="c_innovation" placeholder="Commentaire collaborateur…"></textarea></div>
+        <div class="cell"><textarea class="comment-input" name="r_innovation" placeholder="Commentaire référent…"></textarea></div>
+      </div>
+
+      <div class="full-row">
+        <div class="cell cell-section">Mission</div>
+        <div class="cell cell-label">Foisonnement</div>
+        <div class="cell perception-cell">
+          <div class="dot-group">
+            <label class="dot-option dot-green"><input type="radio" name="p_foisonnement" value="vert" /><span class="dot-circle"></span></label>
+            <label class="dot-option dot-orange"><input type="radio" name="p_foisonnement" value="orange" /><span class="dot-circle"></span></label>
+            <label class="dot-option dot-red"><input type="radio" name="p_foisonnement" value="rouge" /><span class="dot-circle"></span></label>
+          </div>
+        </div>
+        <div class="cell"><textarea class="comment-input" name="c_foisonnement" placeholder="Commentaire collaborateur…"></textarea></div>
+        <div class="cell"><textarea class="comment-input" name="r_foisonnement" placeholder="Commentaire référent…"></textarea></div>
+      </div>
+
+    </div><!-- /MISSION -->
+
+    <!-- FORMATION -->
+    <div class="section">
+
+      <div class="full-row">
+        <div class="cell cell-section">Formation</div>
+        <div class="cell cell-label">Suivi des formations</div>
+        <div class="cell perception-cell">
+          <div class="dot-group">
+            <label class="dot-option dot-green"><input type="radio" name="p_formations" value="vert" /><span class="dot-circle"></span></label>
+            <label class="dot-option dot-orange"><input type="radio" name="p_formations" value="orange" /><span class="dot-circle"></span></label>
+            <label class="dot-option dot-red"><input type="radio" name="p_formations" value="rouge" /><span class="dot-circle"></span></label>
+          </div>
+        </div>
+        <div class="cell"><textarea class="comment-input" name="c_formations" placeholder="Commentaire collaborateur…"></textarea></div>
+        <div class="cell"><textarea class="comment-input" name="r_formations" placeholder="Commentaire référent…"></textarea></div>
+      </div>
+
+      <div class="full-row">
+        <div class="cell cell-section">Formation</div>
+        <div class="cell cell-label">Certification obtenue</div>
+        <div class="cell perception-cell">
+          <div class="dot-group">
+            <label class="dot-option dot-green"><input type="radio" name="p_certif_obtenue" value="vert" /><span class="dot-circle"></span></label>
+            <label class="dot-option dot-orange"><input type="radio" name="p_certif_obtenue" value="orange" /><span class="dot-circle"></span></label>
+            <label class="dot-option dot-red"><input type="radio" name="p_certif_obtenue" value="rouge" /><span class="dot-circle"></span></label>
+          </div>
+        </div>
+        <div class="cell"><textarea class="comment-input" name="c_certif_obtenue" placeholder="Commentaire collaborateur…"></textarea></div>
+        <div class="cell"><textarea class="comment-input" name="r_certif_obtenue" placeholder="Commentaire référent…"></textarea></div>
+      </div>
+
+      <div class="full-row">
+        <div class="cell cell-section">Formation</div>
+        <div class="cell cell-label">Certification à passer</div>
+        <div class="cell perception-cell">
+          <div class="dot-group">
+            <label class="dot-option dot-green"><input type="radio" name="p_certif_passer" value="vert" /><span class="dot-circle"></span></label>
+            <label class="dot-option dot-orange"><input type="radio" name="p_certif_passer" value="orange" /><span class="dot-circle"></span></label>
+            <label class="dot-option dot-red"><input type="radio" name="p_certif_passer" value="rouge" /><span class="dot-circle"></span></label>
+          </div>
+        </div>
+        <div class="cell"><textarea class="comment-input" name="c_certif_passer" placeholder="Commentaire collaborateur…"></textarea></div>
+        <div class="cell"><textarea class="comment-input" name="r_certif_passer" placeholder="Commentaire référent…"></textarea></div>
+      </div>
+
+    </div><!-- /FORMATION -->
+
+    <!-- MANAGEMENT PERSONNEL -->
+    <div class="section">
+
+      <div class="full-row">
+        <div class="cell cell-section">Management personnel</div>
+        <div class="cell cell-label">Équilibre vie pro / perso</div>
+        <div class="cell perception-cell">
+          <div class="dot-group">
+            <label class="dot-option dot-green"><input type="radio" name="p_equilibre" value="vert" /><span class="dot-circle"></span></label>
+            <label class="dot-option dot-orange"><input type="radio" name="p_equilibre" value="orange" /><span class="dot-circle"></span></label>
+            <label class="dot-option dot-red"><input type="radio" name="p_equilibre" value="rouge" /><span class="dot-circle"></span></label>
+          </div>
+        </div>
+        <div class="cell"><textarea class="comment-input" name="c_equilibre" placeholder="Commentaire collaborateur…"></textarea></div>
+        <div class="cell"><textarea class="comment-input" name="r_equilibre" placeholder="Commentaire référent…"></textarea></div>
+      </div>
+
+      <div class="full-row">
+        <div class="cell cell-section">Management personnel</div>
+        <div class="cell cell-label">Vie de l'agence</div>
+        <div class="cell perception-cell">
+          <div class="dot-group">
+            <label class="dot-option dot-green"><input type="radio" name="p_agence" value="vert" /><span class="dot-circle"></span></label>
+            <label class="dot-option dot-orange"><input type="radio" name="p_agence" value="orange" /><span class="dot-circle"></span></label>
+            <label class="dot-option dot-red"><input type="radio" name="p_agence" value="rouge" /><span class="dot-circle"></span></label>
+          </div>
+        </div>
+        <div class="cell"><textarea class="comment-input" name="c_agence" placeholder="Commentaire collaborateur…"></textarea></div>
+        <div class="cell"><textarea class="comment-input" name="r_agence" placeholder="Commentaire référent…"></textarea></div>
+      </div>
+
+    </div><!-- /MANAGEMENT -->
+
+    <!-- SUIVI DES COMPÉTENCES -->
+    <div class="section">
+
+      <div class="full-row">
+        <div class="cell cell-section">Suivi des compétences</div>
+        <div class="cell cell-label">Date de dernière MAJ CV Word / PPT</div>
+        <div class="cell" style="grid-column: span 1;">
+          <input type="date" class="date-input" name="date_cv" />
+        </div>
+        <div class="cell"><textarea class="comment-input" name="r_date_cv" placeholder="Commentaire référent…"></textarea></div>
+      </div>
+
+      <div class="full-row">
+        <div class="cell cell-section">Suivi des compétences</div>
+        <div class="cell cell-label">Date de dernière MAJ Matrice de compétence</div>
+        <div class="cell">
+          <input type="date" class="date-input" name="date_matrice" />
+        </div>
+        <div class="cell"><textarea class="comment-input" name="r_date_matrice" placeholder="Commentaire référent…"></textarea></div>
+      </div>
+
+      <div class="full-row">
+        <div class="cell cell-section">Suivi des compétences</div>
+        <div class="cell cell-label">Prise de congés</div>
+        <div class="cell">
+          <textarea class="comment-input" name="c_conges" placeholder="Solde / commentaire…"></textarea>
+        </div>
+        <div class="cell"><textarea class="comment-input" name="r_conges" placeholder="Commentaire référent…"></textarea></div>
+      </div>
+
+    </div><!-- /SUIVI COMPÉTENCES -->
+
+  </form>
+
+  <!-- Legend -->
+  <div class="legend">
+    <span>Perception :</span>
+    <div class="legend-item"><div class="legend-dot" style="background:#48bb78"></div> Satisfaisant</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#ed8936"></div> À surveiller</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#fc8181"></div> Problématique</div>
+  </div>
+
+  <!-- Bottom sections -->
+  <div class="bottom-section">
+    <div class="bottom-block">
+      <div class="bottom-title">Commentaires autres</div>
+      <div class="bottom-content">
+        <textarea id="commentaires_autres" placeholder="Saisir les commentaires généraux…"></textarea>
+      </div>
+    </div>
+    <div class="bottom-block">
+      <div class="bottom-title">Plan d'action prochain 1 to 1</div>
+      <div class="bottom-content">
+        <textarea id="plan_action" placeholder="Décrire le plan d'action pour le prochain 1 to 1…"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="actions">
+    <button type="button" class="btn btn-reset" onclick="resetForm()">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+      Réinitialiser
+    </button>
+    <button type="button" class="btn btn-export" onclick="exportToExcel()">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="12" x2="12" y2="18"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+      Exporter en Excel
+    </button>
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">✓ Export Excel généré avec succès !</div>
+
+<script>
+  // Set today as default date
+  document.getElementById('date_bilan').valueAsDate = new Date();
+
+  // Progress tracking
+  const perceptionFields = [
+    'p_adequation','p_client','p_difficultes','p_montee','p_innovation','p_foisonnement',
+    'p_formations','p_certif_obtenue','p_certif_passer','p_equilibre','p_agence'
+  ];
+
+  function updateProgress() {
+    const filled = perceptionFields.filter(name => document.querySelector(`input[name="${name}"]:checked`)).length;
+    const pct = Math.round((filled / perceptionFields.length) * 100);
+    document.getElementById('progress-bar').style.width = pct + '%';
+    document.getElementById('progress-text').textContent = `${filled} / ${perceptionFields.length} perceptions renseignées`;
+  }
+
+  document.querySelectorAll('input[type="radio"]').forEach(r => r.addEventListener('change', updateProgress));
+
+  // Perception label helper
+  function perceptionLabel(val) {
+    if (val === 'vert') return '🟢 Satisfaisant';
+    if (val === 'orange') return '🟠 À surveiller';
+    if (val === 'rouge') return '🔴 Problématique';
+    return '';
+  }
+
+  function getVal(name) {
+    const el = document.querySelector(`[name="${name}"]`);
+    if (!el) return '';
+    if (el.type === 'radio') {
+      const checked = document.querySelector(`input[name="${name}"]:checked`);
+      return checked ? perceptionLabel(checked.value) : '';
+    }
+    return el.value || '';
+  }
+
+  function exportToExcel() {
+    const collab = document.getElementById('collaborateur').value || 'Collaborateur';
+    const referent = document.getElementById('referent').value || '';
+    const dateBilan = document.getElementById('date_bilan').value || '';
+    const periode = document.getElementById('periode').value || '';
+
+    const ws_data = [
+      // Title rows
+      ['BILAN 1 TO 1', '', '', ''],
+      ['Collaborateur', collab, 'Référent', referent],
+      ['Date du bilan', dateBilan, 'Période', periode],
+      ['', '', '', ''],
+      // Headers
+      ['Thème', 'Critère', 'Perception', 'Commentaires Collaborateur', 'Commentaires Référent'],
+      // Mission
+      ['Mission', 'Adéquation avec la mission', getVal('p_adequation'), getVal('c_adequation'), getVal('r_adequation')],
+      ['Mission', 'Relation avec le client', getVal('p_client'), getVal('c_client'), getVal('r_client')],
+      ['Mission', 'Difficultés techniques rencontrées', getVal('p_difficultes'), getVal('c_difficultes'), getVal('r_difficultes')],
+      ['Mission', 'Montée en compétence', getVal('p_montee'), getVal('c_montee'), getVal('r_montee')],
+      ['Mission', 'Innovation / Capitalisation', getVal('p_innovation'), getVal('c_innovation'), getVal('r_innovation')],
+      ['Mission', 'Foisonnement', getVal('p_foisonnement'), getVal('c_foisonnement'), getVal('r_foisonnement')],
+      // Formation
+      ['Formation', 'Suivi des formations', getVal('p_formations'), getVal('c_formations'), getVal('r_formations')],
+      ['Formation', 'Certification obtenue', getVal('p_certif_obtenue'), getVal('c_certif_obtenue'), getVal('r_certif_obtenue')],
+      ['Formation', 'Certification à passer', getVal('p_certif_passer'), getVal('c_certif_passer'), getVal('r_certif_passer')],
+      // Management
+      ['Management personnel', 'Équilibre vie pro / perso', getVal('p_equilibre'), getVal('c_equilibre'), getVal('r_equilibre')],
+      ['Management personnel', "Vie de l'agence", getVal('p_agence'), getVal('c_agence'), getVal('r_agence')],
+      // Suivi
+      ['Suivi des compétences', 'Date de dernière MAJ CV Word / PPT', getVal('date_cv'), '', getVal('r_date_cv')],
+      ['Suivi des compétences', 'Date de dernière MAJ Matrice de compétence', getVal('date_matrice'), '', getVal('r_date_matrice')],
+      ['Suivi des compétences', 'Prise de congés', '', getVal('c_conges'), getVal('r_conges')],
+      // Spacer
+      ['', '', '', '', ''],
+      // Bottom
+      ['Commentaires autres', document.getElementById('commentaires_autres').value, '', '', ''],
+      ["Plan d'action prochain 1 to 1", document.getElementById('plan_action').value, '', '', ''],
+    ];
+
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(ws_data);
+
+    // Column widths
+    ws['!cols'] = [
+      { wch: 22 }, { wch: 38 }, { wch: 22 }, { wch: 45 }, { wch: 45 }
+    ];
+
+    // Styles via cell comments aren't supported directly in xlsx community edition
+    // but we can set header row height
+    ws['!rows'] = [{ hpt: 22 }, { hpt: 18 }, { hpt: 18 }, { hpt: 6 }, { hpt: 20 }];
+
+    // Merge title
+    ws['!merges'] = [
+      { s: { r: 0, c: 0 }, e: { r: 0, c: 4 } },
+      { s: { r: 19, c: 1 }, e: { r: 19, c: 4 } },
+      { s: { r: 20, c: 1 }, e: { r: 20, c: 4 } },
+    ];
+
+    XLSX.utils.book_append_sheet(wb, ws, 'Bilan 1to1');
+
+    const fileName = `Bilan_1to1_${collab.replace(/\s+/g, '_')}_${dateBilan || new Date().toISOString().split('T')[0]}.xlsx`;
+    XLSX.writeFile(wb, fileName);
+
+    showToast();
+  }
+
+  function showToast() {
+    const toast = document.getElementById('toast');
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 3000);
+  }
+
+  function resetForm() {
+    if (!confirm('Réinitialiser tous les champs du formulaire ?')) return;
+    document.getElementById('bilanForm').reset();
+    document.getElementById('commentaires_autres').value = '';
+    document.getElementById('plan_action').value = '';
+    document.getElementById('collaborateur').value = '';
+    document.getElementById('referent').value = '';
+    document.getElementById('periode').value = '';
+    document.getElementById('date_bilan').valueAsDate = new Date();
+    updateProgress();
+  }
+</script>
+</body>
+</html>
